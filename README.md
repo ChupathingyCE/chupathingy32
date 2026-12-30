@@ -27,7 +27,11 @@ consoles.
 You need your own copy of Halo: Combat Evolved. Chupathingy32 never includes
 or downloads Microsoft's files.
 
-**Status: in testing.** The first release is planned alongside Chupathingy 0.9.2.
+**Status: in testing.** The first release goes out with Chupathingy 0.9.3a.
+
+**On Chupathingy 0.9.3 on a 32-bit PC?** Its updater can't bring you
+here. Unzip Chupathingy32 over your old folder once: your maps, settings
+and saves stay. See [Coming from 0.9.3](docs/install.md#coming-from-chupathingy-093-on-a-32-bit-pc).
 
 ## Get it
 
