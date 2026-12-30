@@ -31,6 +31,12 @@ void steam_bridge_platform_set_app_id(const char *app_id)
 	(void)app_id;
 }
 
+/* (nothing here stops Steam's library from loading: there is none to load) */
+int steam_bridge_platform_client_blocked(void)
+{
+	return 0;
+}
+
 void steam_bridge_platform_sleep(int milliseconds)
 {
 	if (milliseconds > 0)

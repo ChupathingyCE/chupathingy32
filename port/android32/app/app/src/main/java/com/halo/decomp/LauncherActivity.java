@@ -43,6 +43,8 @@ import java.util.Locale;
  */
 public class LauncherActivity extends Activity {
     private static final int PICK_IMAGE = 1, PICK_FOLDER = 2;
+    /** the touch controls' Options entry for HaloActivity's import (TouchControls, shared with the 64-bit app) */
+    static final String IMPORT_LABEL = "Import maps";
     private static final int COPY_BUFFER = 1 << 20;
     /** the maps are 1.8 GB and the movies 0.6 GB (the disc's whole set) */
     private static final long SPACE_NEEDED = 2560L << 20;

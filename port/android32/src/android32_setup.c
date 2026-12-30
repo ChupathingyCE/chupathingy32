@@ -160,3 +160,11 @@ void platform_test_pointer_event(float x, float y, int button, int wheel)
 	(void)button;
 	(void)wheel;
 }
+
+void platform_test_pointer_button(float x, float y, int button, int down)
+{
+	(void)x;
+	(void)y;
+	(void)button;
+	(void)down;
+}

@@ -38,7 +38,10 @@ TRIPLE = f"armv7a-linux-androideabi{ANDROID_API}"
 # (-fPIC last: the 32-bit Linux flags have -fno-pic before the instruction set, and a shared library needs
 # every unit, the third-party ones too, position independent)
 INSTRUCTION_SET = ["-march=armv7-a", "-mfpu=neon-vfpv4", "-mfloat-abi=softfp", "-fPIC"]
-ABI_FLAGS = ["-fsigned-char", "-mno-implicit-float", "-fPIC", "-DHALO_ANDROID32", "-DHALO_GL_ES=1",
+# (-fvisibility=hidden: libmain.so exports only what is marked to be, SDL_main and the
+# JNI calls, so link-time optimisation drops the code nothing calls, as in the
+# Steam Link's program: the Guide's, which this build leaves out, HALO_CONSOLE_NO_GUIDE)
+ABI_FLAGS = ["-fsigned-char", "-mno-implicit-float", "-fPIC", "-fvisibility=hidden", "-DHALO_ANDROID32", "-DHALO_GL_ES=1",
               # the touch controls and the menus' touch pointer (port/linux/src/touch_input.c)
               "-DHALO_TOUCH_SCREEN"]
 CAPABILITIES = [
