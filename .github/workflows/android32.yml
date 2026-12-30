@@ -79,7 +79,7 @@ jobs:
             git -C chupathingyce checkout --detach FETCH_HEAD
           fi
           git -C chupathingyce log -1 --oneline
-          grep -q HALO_ANDROID32 chupathingyce/port/linux/src/*.c \
+          grep -rq HALO_ANDROID32 chupathingyce/port/common chupathingyce/port/linux \
             || { echo "::error::the game has no HALO_ANDROID32 hooks: move the submodule past them"; exit 1; }
 
       - name: The NDK
