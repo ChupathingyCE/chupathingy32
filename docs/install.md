@@ -20,7 +20,9 @@ to it too.
 
 ## Windows (32-bit)
 
-You need Windows 10 or later.
+You need Windows 7 SP1 or later. On Windows 7, install update KB3140245
+and turn on TLS 1.2 with it. Without it, the updater and the online services can't
+connect.
 
 1. Download `chupathingyce-windows-release.zip` from
    [Releases](https://github.com/ChupathingyCE/chupathingy32/releases).

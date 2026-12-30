@@ -22,6 +22,8 @@ Build on Windows. You need what the game's
 list: Visual Studio or its Build Tools with the C++ workload (for the 32-bit
 x86 libraries and the Windows SDK), LLVM (clang, lld and llvm-rc), Python 3
 and ninja. MSYS2 with `make` builds the movies' FFmpeg.
+The Windows build runs on Windows 7 SP1 and later: what it calls from Windows
+is all there in Windows 7, and the C runtime is built in.
 
 ```sh
 python tools/c32_build.py windows release

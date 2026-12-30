@@ -36,7 +36,7 @@ Download the zip for your machine from the
 
 | Machine | Download | Notes |
 | --- | --- | --- |
-| Windows, 32-bit (x86) | `chupathingyce-windows-release.zip` | Windows 10 or later. |
+| Windows, 32-bit (x86) | `chupathingyce-windows-release.zip` | Windows 7 SP1 or later. |
 | Linux, 32-bit (x86) | `chupathingyce-linux-release.zip` | glibc 2.31 or later (32-bit). Brings its own SDL3. |
 | Steam Link (2015) | `chupathingyce.tgz` | Not in releases yet: from the Steam Link workflow. See [docs/steam-link.md](docs/steam-link.md). |
 
