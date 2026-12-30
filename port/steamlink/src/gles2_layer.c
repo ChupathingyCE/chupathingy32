@@ -5001,12 +5001,14 @@ int host_gl_has_extension(const char *name)
 	return 0;
 }
 
-void host_gl_read_buffer(unsigned int buffer, unsigned int offset, unsigned int size, void *data)
+/* (ES 2 cannot read a buffer back: 0, the bytes zeroed, and the renderer
+counts the visibility tests with its queries instead) */
+int host_gl_read_buffer(unsigned int buffer, unsigned int offset, unsigned int size, void *data)
 {
 	(void)buffer;
 	(void)offset;
-	/* (ES 2 cannot read a buffer back) */
 	memset(data, 0, size);
+	return 0;
 }
 
 void host_gl_buffer_write(unsigned int target, unsigned int offset, unsigned int size, const void *data)
