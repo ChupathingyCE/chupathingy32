@@ -327,6 +327,13 @@ jobs:
           sys.exit(0 if machine == 0x014C else "the Windows game is not a 32-bit x86 program")
           PY
 
+      # (Windows 7 SP1 is the oldest this build runs on: nothing chupathingy.exe
+      # or SDL3.dll imports may be newer, and the PE's required Windows is 6.0.
+      # tools/win7-imports.txt is the allowlist, with its source; a new
+      # import is looked up in Microsoft Learn and added there on purpose)
+      - name: Windows 7 imports
+        run: python tools/win7_imports.py dist/chupathingyce-windows-release/chupathingy.exe dist/chupathingyce-windows-release/SDL3.dll
+
       # (a copy without the large-address-aware flag has the 2 GB that
       # 32-bit Windows gives a program, as the runner's 64-bit Windows does
       # for one: the game must put its memory below 0x80000000 and get past
