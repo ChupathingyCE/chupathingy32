@@ -1,0 +1,177 @@
+# SPDX-FileCopyrightText: 2026 The Chupathingy contributors
+# SPDX-FileCopyrightText: 2026 Milenko x Horrible Dev
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Android32
+
+# The 32-bit Android build (port/android32, armeabi-v7a), for every push to
+# main, every pull request and by hand: the game's libmain.so built with the
+# NDK's clang (ninja android32), SDL3 built for armeabi-v7a at the game's
+# pin, and a debug APK from Gradle. The debug APK is signed with the
+# runner's debug key and kept as the run's artifact, with libmain.so. No
+# secrets, no release APK, no signing and no game files. Not released yet
+# (docs/releases.md). The game's own android64 job (its Build workflow) is
+# the model.
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  pull_request:
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  workflow_dispatch:
+    inputs:
+      game-ref:
+        description: A commit of the game to build instead of the submodule's (empty, the submodule's)
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android32-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CI_COMPILER_LAUNCHER: ccache
+  CCACHE_DIR: ${{ github.workspace }}/.ccache
+  CCACHE_BASEDIR: ${{ github.workspace }}
+  CCACHE_MAXSIZE: 1G
+
+jobs:
+  android32:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Install the build tools
+        run: |
+          mkdir -p "$RUNNER_TEMP/tools"
+          # (each download checked against the hash the game's Build pins)
+          curl -fsSL --retry 3 -o ninja.zip https://github.com/ninja-build/ninja/releases/download/v1.12.1/ninja-linux.zip
+          curl -fsSL --retry 3 -o ccache.tar.xz https://github.com/ccache/ccache/releases/download/v4.10.2/ccache-4.10.2-linux-x86_64.tar.xz
+          sha256sum -c - <<'HASHES'
+          6f98805688d19672bd699fbbfa2c2cf0fc054ac3df1f0e6a47664d963d530255  ninja.zip
+          80cab87bd510eca796467aee8e663c398239e0df1c4800a0b5dff11dca0b4f18  ccache.tar.xz
+          HASHES
+          unzip -q ninja.zip -d "$RUNNER_TEMP/tools" && rm ninja.zip
+          tar -xJf ccache.tar.xz -C "$RUNNER_TEMP/tools" --strip-components=1 ccache-4.10.2-linux-x86_64/ccache && rm ccache.tar.xz
+          echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
+          # JDK 17 (the app's Gradle) and the SDK's NDK, which the runner image has
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends cmake python3 file
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - name: Use the requested game commit
+        env:
+          GAME_REF: ${{ inputs.game-ref }}
+        run: |
+          if [ -n "$GAME_REF" ]; then
+            git -C chupathingyce fetch --depth 1 origin "$GAME_REF"
+            git -C chupathingyce checkout --detach FETCH_HEAD
+          fi
+          git -C chupathingyce log -1 --oneline
+          grep -q HALO_ANDROID32 chupathingyce/port/linux/src/*.c \
+            || { echo "::error::the game has no HALO_ANDROID32 hooks: move the submodule past them"; exit 1; }
+
+      - name: The NDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_NDK_HOME=$ANDROID_NDK_HOME"
+          test -d "$ANDROID_NDK_HOME"
+          grep Pkg.Revision "$ANDROID_NDK_HOME/source.properties"
+          "$JAVA_HOME/bin/java" -version
+
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .ccache
+          key: ccache-android32-${{ github.sha }}
+          restore-keys: ccache-android32-
+
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        id: cache-gradle
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: android32-gradle-${{ hashFiles('port/android32/app/**/*.gradle*', 'port/android32/app/gradle/wrapper/gradle-wrapper.properties') }}
+
+      # SDL3 at the game's pin (its tools/android_build.py), built for
+      # armeabi-v7a where build.py and the app's Gradle look for it. The
+      # game's patch for Android's mouse is the 64-bit app's, not needed by
+      # this build's touch bridge.
+      - name: SDL3
+        run: |
+          SDL_TAG=$(sed -n 's/^SDL_TAG = "\(.*\)"/\1/p' chupathingyce/tools/android_build.py)
+          SDL_COMMIT=$(sed -n 's/^SDL_COMMIT = "\(.*\)"/\1/p' chupathingyce/tools/android_build.py)
+          test -n "$SDL_TAG" -a -n "$SDL_COMMIT"
+          mkdir -p build/android32
+          git clone -q --depth 1 --branch "$SDL_TAG" https://github.com/libsdl-org/SDL.git build/android32/SDL3
+          test "$(git -C build/android32/SDL3 rev-parse HEAD)" = "$SDL_COMMIT"
+          cmake -S build/android32/SDL3 -B build/android32/sdl3-build -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=armeabi-v7a -DANDROID_PLATFORM=android-28 -DCMAKE_BUILD_TYPE=Release \
+            -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF \
+            -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384
+          cmake --build build/android32/sdl3-build
+          file build/android32/sdl3-build/libSDL3.so
+
+      - name: libmain.so
+        run: |
+          cd chupathingyce
+          python3 configure.py --release --console-port ../port/android32
+          grep -q "^build .*android32" build.ninja || { echo "::error::configure did not set up the android32 build"; exit 1; }
+          ninja android32
+          file build/android32/jniLibs/armeabi-v7a/libmain.so
+          file build/android32/jniLibs/armeabi-v7a/libmain.so | grep -q "ELF 32-bit LSB.*ARM" \
+            || { echo "::error::libmain.so is not a 32-bit ARM library"; exit 1; }
+
+      - name: Debug APK
+        run: |
+          python3 port/android32/stage.py
+          cd port/android32/app
+          ./gradlew --console=plain -q assembleDebug
+          mkdir -p ../../../dist
+          cp app/build/outputs/apk/debug/*.apk ../../../dist/
+          cp ../../../build/android32/stage/jniLibs/armeabi-v7a/libmain.so ../../../dist/
+          ls -l ../../../dist
+
+      - name: armeabi-v7a only
+        run: |
+          cd dist
+          apk=$(ls *.apk)
+          unzip -l "$apk" | grep 'lib/' 
+          unzip -l "$apk" | grep -q 'lib/armeabi-v7a/libmain.so' || { echo "::error::no libmain.so in the APK"; exit 1; }
+          if unzip -l "$apk" | grep -E 'lib/(arm64-v8a|x86|x86_64)/'; then echo "::error::the APK has a library for another ABI"; exit 1; fi
+
+      - name: Compile cache
+        run: ccache --show-stats
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: c32-android32-debug
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.cache-gradle.outputs.cache-hit != 'true' }}
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: android32-gradle-${{ hashFiles('port/android32/app/**/*.gradle*', 'port/android32/app/gradle/wrapper/gradle-wrapper.properties') }}
+
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        if: ${{ success() && github.ref == 'refs/heads/main' }}
+        with:
+          path: .ccache
+          key: ccache-android32-${{ github.sha }}
