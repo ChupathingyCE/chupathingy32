@@ -250,6 +250,11 @@ jobs:
             echo "- Windows (32-bit): chupathingyce-windows-release.zip"
             echo "- Linux (32-bit): chupathingyce-linux-release.zip"
             echo
+            # (0.9.3's 32-bit updater can't install these: they come by hand once)
+            if [ "$KIND" = release ]; then
+              echo "On Chupathingy 0.9.3 on a 32-bit PC? Its updater can't install this. Unzip it over your 0.9.3 folder once: your maps, settings and saves stay, and the game updates from here after that. https://github.com/$GH_REPO/blob/main/docs/install.md#coming-from-chupathingy-093-on-a-32-bit-pc"
+              echo
+            fi
             echo "On 64-bit Windows, Linux or macOS, the game's own builds run better: https://github.com/ChupathingyCE/chupathingyce/releases/latest"
             echo
             echo "Bring your own copy of Halo: no game files are included."
