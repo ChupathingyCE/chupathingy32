@@ -86,3 +86,27 @@ int steam_bridge_platform_open_sign_in(const char *steamcmd)
 /* (the folder calls, steam_bridge_platform_is_folder, _remove_folder and
 _merge_folder, come from the game's posix_steam_bridge.c on Android since
 its #4640) */
+
+/* Where the game's Steam download keeps its sign-in on a phone
+(steam_bridge_pipe.c, from the game's 0.9.3b): the 64-bit app keeps it in the
+Android Keystore (android64_steam_secret.c). This app has no Steam download,
+so it keeps nothing, and a sign-in is never stored. */
+int android64_steam_secret_put(const char *account, const char *token)
+{
+	(void)account;
+	(void)token;
+	return 0;
+}
+
+int android64_steam_secret_get(const char *account, char *token, int size)
+{
+	(void)account;
+	if (token && size > 0)
+		token[0] = 0;
+	return 0;
+}
+
+void android64_steam_secret_delete(const char *account)
+{
+	(void)account;
+}
