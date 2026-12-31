@@ -85,6 +85,18 @@ public class LauncherActivity extends Activity {
             showFoundImages();
     }
 
+    /** whether the game can start from this folder (the shared MapImporter asks, as the 64-bit app's
+     * LauncherActivity answers): here, only with Halo's own Xbox maps */
+    static boolean canStart(File dataRoot) {
+        return haveXboxMaps(dataRoot);
+    }
+
+    /** whether Halo's own Xbox maps are in: assets_halo/maps, or maps as before 0.9.3 (as the 64-bit app's) */
+    static boolean haveXboxMaps(File dataRoot) {
+        return dataRoot != null && (new File(dataRoot, "assets_halo/maps/ui.map").isFile()
+            || new File(dataRoot, "maps/ui.map").isFile());
+    }
+
     private boolean haveData() {
         return dataRoot != null && new File(dataRoot, "maps/ui.map").isFile();
     }
