@@ -10,7 +10,6 @@ is offered. Host ABI, as posix_steam_bridge.c, which leaves Android out.
 
 #include <dlfcn.h>
 #include <stdlib.h>
-#include <sys/stat.h>
 #include <unistd.h>
 
 void *steam_bridge_platform_library_open(const char *path)
@@ -84,22 +83,6 @@ int steam_bridge_platform_open_sign_in(const char *steamcmd)
 	return 0;
 }
 
-int steam_bridge_platform_merge_folder(const char *from, const char *to)
-{
-	(void)from;
-	(void)to;
-	return 0;
-}
-
-int steam_bridge_platform_remove_folder(const char *path)
-{
-	(void)path;
-	return 0;
-}
-
-int steam_bridge_platform_is_folder(const char *path)
-{
-	struct stat information;
-
-	return path && stat(path, &information) == 0 && S_ISDIR(information.st_mode);
-}
+/* (the folder calls, steam_bridge_platform_is_folder, _remove_folder and
+_merge_folder, come from the game's posix_steam_bridge.c on Android since
+its #4640) */
